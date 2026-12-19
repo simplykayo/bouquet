@@ -380,3 +380,7 @@ def main():
 
 
 main()
+
+# Original project: https://github.com/alishsharma17/Ascii-Flower-Bouquet-
+# Original author: Alish Sharma | MIT License
+# Repository adaptation/credit: simplykayo
