@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>for you ♥</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#08070d;color:#f8e8f1}body{min-height:100svh;display:grid;place-items:center;overflow:hidden;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:radial-gradient(ellipse at 50% 42%,#281326 0,#100b16 42%,#08070d 78%)}main{width:min(100vw,1000px);height:min(100svh,760px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;position:relative}canvas{width:100%;height:100%;max-height:720px;object-fit:contain;display:block}footer{position:absolute;bottom:15px;color:#a99aaa;font-size:11px;letter-spacing:.12em;text-align:center}a{color:#e9a7c8;text-decoration:none}a:hover{text-decoration:underline}.hint{position:absolute;top:18px;color:#b79caf;font-size:10px;letter-spacing:.22em;text-transform:uppercase;opacity:.65}
+</style>
+</head>
+<body>
+<main>
+<div class="hint">a little bouquet, just for you</div>
+<canvas id="scene" aria-label="A colourful spinning ASCII flower bouquet with floating hearts"></canvas>
+<footer>Original concept & Python version by <a href="https://github.com/alishsharma17/Ascii-Flower-Bouquet-" target="_blank" rel="noreferrer">Alish Sharma</a> · MIT License</footer>
+</main>
+<script>
+(() => {
+const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');
+const palettes=[
+['#fff8f5','#ffe4ec','#f7b7d0','#ee8eb7','#db659c'],
+['#ffb1ca','#f48bb7','#e968a2','#cf477f','#a92f68'],
+['#f15b78','#d83c69','#b82b59','#8e214e'],
+['#d8a5ff','#bd7bea','#9e5bd0','#783aa9'],
+['#fff18a','#ffe05a','#f6b83d','#d99128'],
+['#ffbd76','#ff9859','#ee7448','#c94e3f']
+];
+const greens=['#426d55','#568765','#6c9b69','#315c49'];
+const flowers=[],hearts=[];
+let w=0,h=0,dpr=1,start=performance.now();
+function resize(){const r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);w=Math.max(1,Math.floor(r.width*dpr));h=Math.max(1,Math.floor(r.height*dpr));canvas.width=w;canvas.height=h}
+new ResizeObserver(resize).observe(canvas);resize();
+const rand=(a,b)=>a+Math.random()*(b-a);
+for(let i=0;i<10;i++){
+ const az=i*2.399963,el=(88-60*Math.sqrt(i/9))*Math.PI/180;
+ const dir=[Math.cos(el)*Math.cos(az),Math.sin(el),Math.cos(el)*Math.sin(az)];
+ const rr=rand(.92,1.05)*.64;
+ const pos=[dir[0]*rr,.12+dir[1]*rr,dir[2]*rr];
+ flowers.push({pos,dir,type:[3,8].includes(i)?'tulip':'disc',pal:palettes[i%palettes.length],seed:rand(0,Math.PI*2),petals: i%2?8:12});
+}
+for(let i=0;i<24;i++)hearts.push({x:Math.random(),y:Math.random(),speed:rand(.025,.075),phase:rand(0,6.28),size:rand(10,17)});
+const stars=Array.from({length:55},()=>({x:rand(-1.3,1.3),y:rand(-.8,1.5),z:rand(-.7,.9),p:rand(0,6.28)}));
+function project(p,ang,scale,cx,cy){const ca=Math.cos(ang),sa=Math.sin(ang),ct=Math.cos(.3),st=Math.sin(.3);const xr=p[0]*ca-p[2]*sa,zr=p[0]*sa+p[2]*ca,yp=p[1]-.2,yt=yp*ct-zr*st,zt=yp*st+zr*ct,f=4/(4-zt);return [cx+xr*f*scale*1.9,cy-yt*f*scale,zt,f]}
+function drawFlower(f,ang,scale,cx,cy){
+ const [x,y,z]=project(f.pos,ang,scale,cx,cy),r=scale*(f.type==='disc'?.14:.115),depth=z;
+ ctx.save();ctx.translate(x,y);ctx.rotate(f.seed+ang*.7);
+ if(f.type==='disc'){
+  for(let k=0;k<f.petals;k++){ctx.save();ctx.rotate(k*Math.PI*2/f.petals);ctx.beginPath();ctx.ellipse(0,-r*.58,r*.29,r*.65,0,0,Math.PI*2);ctx.fillStyle=f.pal[k%f.pal.length];ctx.fill();ctx.restore()}
+  ctx.beginPath();ctx.arc(0,0,r*.32,0,Math.PI*2);ctx.fillStyle='#f8d45f';ctx.fill();ctx.beginPath();ctx.arc(0,0,r*.13,0,Math.PI*2);ctx.fillStyle='#75452f';ctx.fill();
+ }else{
+  ctx.beginPath();ctx.moveTo(-r*.7,r*.5);ctx.quadraticCurveTo(-r*.95,-r*.8,0,-r);ctx.quadraticCurveTo(r*.95,-r*.8,r*.7,r*.5);ctx.quadraticCurveTo(0,r*.85,-r*.7,r*.5);ctx.fillStyle=f.pal[0];ctx.fill();ctx.strokeStyle=f.pal[2];ctx.lineWidth=1.5;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(0,r*.5);ctx.lineTo(0,-r*.75);ctx.strokeStyle=f.pal[3]||'#a52';ctx.stroke();
+ }
+ ctx.restore();
+}
+function frame(now){
+ const t=(now-start)/1000;ctx.clearRect(0,0,w,h);
+ const cols=Math.max(48,Math.floor(w/(8*dpr))),rows=Math.max(22,Math.floor(h/(15*dpr)));
+ const cellW=w/cols,cellH=h/rows,cx=w/2,scale=Math.min((rows-7)/1.8,(cols-8)/3.1),cy=h*.48;
+ // soft atmospheric glows
+ const glow=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.min(w,h)*.48);glow.addColorStop(0,'rgba(170,75,135,.12)');glow.addColorStop(1,'rgba(8,7,13,0)');ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+ // floating sparkles and hearts
+ ctx.textAlign='center';ctx.textBaseline='middle';
+ for(const s of stars){const p=project([s.x*.65,s.y*.7,s.z*.65],t*.6,scale,cx,cy);const tw=Math.sin(t*2+s.p);if(tw>.3){ctx.font=(tw>.8?13:9)*dpr+'px monospace';ctx.fillStyle=tw>.8?'#fff2cf':'#dba9d0';ctx.fillText(tw>.8?'✦':'·',p[0],p[1])}}
+ for(const a of hearts){a.y-=a.speed/60;if(a.y<-.05){a.y=1.05;a.x=Math.random()}ctx.font=a.size*dpr+'px serif';ctx.fillStyle='rgba(238,116,165,.75)';ctx.fillText('♥',a.x*w,a.y*h)}
+ // stems, foliage and wrapped bouquet
+ for(let i=0;i<10;i++){
+  const f=flowers[i],base=[0,-.12,0],tip=f.pos, p0=project(base,t*.6,scale,cx,cy),p1=project(tip,t*.6,scale,cx,cy);
+  ctx.beginPath();ctx.moveTo(p1[0],p1[1]);ctx.quadraticCurveTo(cx+Math.sin(i*4)*scale*.1,cy+scale*.4,p0[0],p0[1]);ctx.strokeStyle=greens[i%greens.length];ctx.lineWidth=1.6*dpr;ctx.stroke();
+  const leaf=project([tip[0]*.45+Math.cos(i*2)*.13,.03,tip[2]*.45+Math.sin(i*2)*.13],t*.6,scale,cx,cy);
+  ctx.save();ctx.translate(leaf[0],leaf[1]);ctx.rotate(i*1.8);ctx.beginPath();ctx.ellipse(0,0,scale*.1,scale*.035,0,0,Math.PI*2);ctx.fillStyle=greens[(i+1)%greens.length];ctx.fill();ctx.restore();
+ }
+ // paper cone, drawn behind flower heads
+ const top=project([0,.28,0],t*.6,scale,cx,cy),bottom=project([0,-.48,0],t*.6,scale,cx,cy);
+ ctx.beginPath();ctx.moveTo(top[0]-scale*.35,top[1]);ctx.lineTo(top[0]+scale*.35,top[1]);ctx.lineTo(bottom[0]+scale*.04,bottom[1]);ctx.lineTo(bottom[0]-scale*.04,bottom[1]);ctx.closePath();ctx.fillStyle='rgba(247,224,211,.15)';ctx.fill();ctx.strokeStyle='rgba(255,220,225,.55)';ctx.lineWidth=1.4*dpr;ctx.stroke();
+ // bouquet ribbon
+ const knot=project([0,-.13,.28],t*.6,scale,cx,cy);ctx.strokeStyle='#d77ca9';ctx.lineWidth=3*dpr;ctx.beginPath();ctx.ellipse(knot[0],knot[1],scale*.15,scale*.055,0,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(knot[0],knot[1]);ctx.lineTo(knot[0]-scale*.13,knot[1]+scale*.2);ctx.moveTo(knot[0],knot[1]);ctx.lineTo(knot[0]+scale*.13,knot[1]+scale*.2);ctx.stroke();
+ flowers.forEach(f=>drawFlower(f,t*.6,scale,cx,cy));
+ // pixel/terminal-style signature
+ ctx.font='bold '+Math.max(15,Math.min(25,scale*.19))*dpr+'px ui-monospace,monospace';ctx.textAlign='center';ctx.fillStyle='#f1a8c8';ctx.shadowColor='#e36da8';ctx.shadowBlur=12*dpr;ctx.fillText('for you ♥',cx,h*.91);ctx.shadowBlur=0;
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
